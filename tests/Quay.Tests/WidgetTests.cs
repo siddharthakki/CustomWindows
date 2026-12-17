@@ -455,3 +455,52 @@ public class DesktopFirstWidgetTests
         finally { Directory.Delete(dir, true); }
     }
 }
+
+public class StorePinTests
+{
+    private const string WhatsAppExe = @"C:\Program Files\WindowsApps\5319275A.WhatsAppDesktop_2.2647.101.0_x64__cv1g1gvanyjgm\WhatsApp.Root.exe";
+
+    [Fact]
+    public void The_package_family_comes_from_the_install_folder()
+    {
+        Assert.Equal("5319275A.WhatsAppDesktop_cv1g1gvanyjgm", DockModel.PackageFamilyFromPath(WhatsAppExe));
+        Assert.Equal("Microsoft.ScreenSketch_8wekyb3d8bbwe",
+            DockModel.PackageFamilyFromPath(@"C:\Program Files\WindowsApps\Microsoft.ScreenSketch_11.2610.23.0_x64__8wekyb3d8bbwe\SnippingTool\SnippingTool.exe"));
+        Assert.Null(DockModel.PackageFamilyFromPath(@"C:\Program Files\Google\Chrome\Application\chrome.exe"));
+        Assert.Null(DockModel.PackageFamilyFromPath(null));
+    }
+
+    [Fact]
+    public void A_store_app_pinned_as_its_exe_becomes_its_start_entry()
+    {
+        var pins = new List<PinnedApp>
+        {
+            new() { Name = "WhatsApp.Root", Launch = WhatsAppExe, ExePath = WhatsAppExe },
+            new() { Name = "Chrome", Launch = @"C:\x\chrome.lnk", ExePath = @"C:\Program Files\Google\Chrome\Application\chrome.exe" },
+        };
+        var apps = new List<(string, string)> { ("WhatsApp", "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App"), ("Other", "Some.App_123!App") };
+        Assert.True(DockModel.RepairStorePins(pins, apps));
+        Assert.Equal("WhatsApp", pins[0].Name);
+        Assert.Equal("5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App", pins[0].AppId);
+        Assert.Equal(@"shell:AppsFolder\5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App", pins[0].Launch);
+        Assert.Equal("Chrome", pins[1].Name); // classic apps untouched
+        Assert.False(DockModel.RepairStorePins(pins, apps)); // already repaired
+    }
+
+    [Fact]
+    public void A_package_with_several_apps_picks_the_one_named_like_the_exe()
+    {
+        const string exe = @"C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_x64__8wekyb3d8bbwe\WindowsTerminal.exe";
+        var pins = new List<PinnedApp> { new() { Name = "Windows Terminal Host", Launch = exe, ExePath = exe } };
+        var apps = new List<(string, string)> { ("Terminal Preview", "Microsoft.WindowsTerminal_8wekyb3d8bbwe!Preview"), ("Terminal", "Microsoft.WindowsTerminal_8wekyb3d8bbwe!WindowsTerminal") };
+        DockModel.RepairStorePins(pins, apps);
+        Assert.Equal("Terminal", pins[0].Name);
+    }
+
+    [Fact]
+    public void Icons_come_from_the_shortcut_then_the_start_entry_then_the_exe()
+    {
+        var item = new DockItem { Key = "k", Name = "Gmail", AppId = "Chrome._crx_abc", ExePath = @"C:\chrome.exe" };
+        Assert.Equal(new[] { @"shell:AppsFolder\Chrome._crx_abc", @"C:\chrome.exe" }, item.IconSources());
+    }
+}

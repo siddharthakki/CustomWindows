@@ -99,6 +99,20 @@ internal sealed class App : Application
             try { store.Save(settings); } catch (Exception ex) { Log.Error("Saving imported pins failed", ex); }
         }
 
+        // Store apps pinned as their exe (older "Keep in Dock") get their proper Start entry: icon, name and launch.
+        if (settings.Pins.Any(p => string.IsNullOrEmpty(p.AppId) && DockModel.PackageFamilyFromPath(p.ExePath ?? p.Launch) is not null))
+        {
+            try
+            {
+                if (DockModel.RepairStorePins(settings.Pins, Quay.Interop.Shell.EnumerateAppsFolder()))
+                {
+                    store.Save(settings);
+                    Log.Info("Repaired Store app pins");
+                }
+            }
+            catch (Exception ex) { Log.Error("Repairing Store app pins failed", ex); }
+        }
+
         _tracker = new WindowTracker();
         _tracker.Start();
         _dock = new DockWindow(settings, store, _tracker, _taskbar);

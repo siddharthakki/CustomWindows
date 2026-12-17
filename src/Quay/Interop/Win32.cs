@@ -154,6 +154,26 @@ internal static class Win32
         finally { CloseHandle(h); }
     }
 
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetApplicationUserModelId(IntPtr process, ref uint length, StringBuilder id);
+
+    /// <summary>
+    /// The AppUserModelID of a packaged (Store/MSIX) app's process, such as "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App";
+    /// null for classic apps. Packaged WinUI 3 apps (WhatsApp, Windows Terminal) don't put it on their windows.
+    /// </summary>
+    public static string? GetPackagedAppId(uint pid)
+    {
+        IntPtr h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+        if (h == IntPtr.Zero) return null;
+        try
+        {
+            var sb = new StringBuilder(260);
+            uint size = (uint)sb.Capacity;
+            return GetApplicationUserModelId(h, ref size, sb) == 0 && sb.Length > 0 ? sb.ToString() : null;
+        }
+        finally { CloseHandle(h); }
+    }
+
     public static RECT GetPrimaryMonitorRect(bool workArea)
     {
         IntPtr mon = MonitorFromPoint(new POINT(), MONITOR_DEFAULTTOPRIMARY);

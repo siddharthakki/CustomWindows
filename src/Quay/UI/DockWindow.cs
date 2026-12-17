@@ -444,7 +444,7 @@ internal sealed class DockWindow : Window, IDockHost
 
     private ImageSource IconFor(DockItem item)
     {
-        foreach (var source in new[] { item.IconSource, item.ExePath })
+        foreach (var source in item.IconSources())
         {
             if (string.IsNullOrEmpty(source)) continue;
             if (_icons.TryGetValue(source, out var cached)) return cached;

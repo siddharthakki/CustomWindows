@@ -108,6 +108,7 @@ internal sealed class WindowTracker : IDisposable
         string? appId = null;
         try { appId = Shell.GetWindowAppId(hwnd); }
         catch (Exception ex) { Log.Error("AppId lookup failed", ex); }
+        appId ??= Win32.GetPackagedAppId(pid); // packaged apps that don't label their windows
         id = (exe, appId);
         // Don't cache UWP frames that haven't announced their app yet; they do so a moment after creation.
         if (appId is not null || exe is null || !exe.EndsWith("ApplicationFrameHost.exe", StringComparison.OrdinalIgnoreCase))

@@ -17,11 +17,15 @@ public sealed class DockItem
     public bool IsPinned => Pin is not null;
     public bool IsRunning => Windows.Count > 0;
 
-    /// <summary>What to hand the shell to get this app's icon.</summary>
-    public string IconSource =>
-        Pin is not null && File.Exists(Pin.Launch) ? Pin.Launch
-        : DockModel.IsPackagedAppId(AppId) ? "shell:AppsFolder\\" + AppId!
-        : ExePath ?? Pin?.Launch ?? "";
+    /// <summary>What to hand the shell to get this app's icon, best first: the pin's shortcut, the app's Start entry, its exe.</summary>
+    public IEnumerable<string> IconSources()
+    {
+        if (Pin is not null && (File.Exists(Pin.Launch) || Pin.Launch.StartsWith("shell:", StringComparison.OrdinalIgnoreCase)))
+            yield return Pin.Launch;
+        // Start's entry for the app: the real logo for Store apps and web apps (a Gmail window is chrome.exe).
+        if (!string.IsNullOrEmpty(AppId)) yield return "shell:AppsFolder\\" + AppId;
+        if (!string.IsNullOrEmpty(ExePath)) yield return ExePath;
+    }
 
     /// <summary>What to start when the app is not running.</summary>
     public string? LaunchTarget =>
@@ -40,6 +44,44 @@ public static class DockModel
         !string.IsNullOrEmpty(appId) ? "id:" + appId.ToLowerInvariant() : "exe:" + Normalize(exePath);
 
     public static string Normalize(string? path) => (path ?? "").Trim().ToLowerInvariant();
+
+    /// <summary>
+    /// The package family of an exe inside a Store app's install folder:
+    /// ...\WindowsApps\5319275A.WhatsAppDesktop_2.2647.101.0_x64__cv1g1gvanyjgm\WhatsApp.Root.exe → "5319275A.WhatsAppDesktop_cv1g1gvanyjgm".
+    /// </summary>
+    public static string? PackageFamilyFromPath(string? exePath)
+    {
+        if (string.IsNullOrEmpty(exePath)) return null;
+        var parts = exePath.Split('\\', '/');
+        int i = Array.FindIndex(parts, p => p.Equals("WindowsApps", StringComparison.OrdinalIgnoreCase));
+        if (i < 0 || i + 1 >= parts.Length) return null;
+        // Name_Version_Architecture_ResourceId_PublisherId; the family is Name_PublisherId.
+        var f = parts[i + 1].Split('_');
+        return f.Length == 5 && f[0].Length > 0 && f[4].Length > 0 ? $"{f[0]}_{f[4]}" : null;
+    }
+
+    /// <summary>
+    /// Pins of Store apps saved as their exe (Windows won't start those directly, and their icon is a generic one) are
+    /// turned into Start entries. appsFolder lists Start's entries as (name, AppUserModelID). True when a pin changed.
+    /// </summary>
+    public static bool RepairStorePins(List<PinnedApp> pins, IReadOnlyList<(string Name, string ParsingName)> appsFolder)
+    {
+        bool changed = false;
+        foreach (var pin in pins)
+        {
+            if (!string.IsNullOrEmpty(pin.AppId) || PackageFamilyFromPath(pin.ExePath ?? pin.Launch) is not { } family) continue;
+            var matches = appsFolder.Where(a => a.ParsingName.StartsWith(family + "!", StringComparison.OrdinalIgnoreCase)).ToList();
+            if (matches.Count == 0) continue;
+            string exeName = Path.GetFileNameWithoutExtension(pin.ExePath ?? pin.Launch);
+            // A package can hold several apps: prefer the one named like the exe, else its first.
+            var app = matches.Where(a => a.ParsingName.EndsWith("!" + exeName, StringComparison.OrdinalIgnoreCase)).DefaultIfEmpty(matches[0]).First();
+            pin.AppId = app.ParsingName;
+            pin.Launch = "shell:AppsFolder\\" + app.ParsingName;
+            if (!string.IsNullOrWhiteSpace(app.Name)) pin.Name = app.Name;
+            changed = true;
+        }
+        return changed;
+    }
 
     public static bool Matches(PinnedApp pin, WindowInfo w)
     {
