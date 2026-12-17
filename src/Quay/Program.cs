@@ -112,6 +112,11 @@ internal sealed class App : Application
             Log.Info("Asked to quit");
             Dispatcher.BeginInvoke(() => Shutdown());
         }) { IsBackground = true, Name = "Quay quit listener" }.Start();
+
+        // One line in the log a minute in, so memory use can be compared between versions.
+        var memory = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMinutes(1) };
+        memory.Tick += (_, _) => { memory.Stop(); LogMemory(); };
+        memory.Start();
 #if DEBUG
         var preview = Environment.GetCommandLineArgs().Select(a =>
             a == "--preview-menu" ? "menu" : a == "--preview-settings" ? "settings" : a == "--preview-notch" ? "notch" : a.StartsWith("--preview-widget=", StringComparison.Ordinal) ? a["--preview-widget=".Length..] : a.StartsWith("--preview-hover=", StringComparison.Ordinal) ? "hover:" + a["--preview-hover=".Length..] : null)
@@ -124,6 +129,15 @@ internal sealed class App : Application
             t.Start();
         }
 #endif
+    }
+
+    private static void LogMemory()
+    {
+        var gc = GC.GetGCMemoryInfo();
+        using var self = System.Diagnostics.Process.GetCurrentProcess();
+        Log.Info($"Memory after 1 min: {self.PrivateMemorySize64 / 1048576} MB private, {self.WorkingSet64 / 1048576} MB working set, " +
+                 $"managed heap {gc.HeapSizeBytes / 1048576} MB ({gc.TotalCommittedBytes / 1048576} MB committed), " +
+                 $"rendering {(System.Windows.Media.RenderCapability.Tier >> 16 == 0 ? "software" : "GPU")}");
     }
 
     private void OnUiException(object sender, DispatcherUnhandledExceptionEventArgs e)

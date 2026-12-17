@@ -5,7 +5,8 @@
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File packaging\installer\build-installer.ps1
 
-  Uses only what ships with Windows and the .NET SDK: dotnet publish makes a single self-contained Quay.exe,
+  Uses only what ships with Windows and the .NET SDK: dotnet publish makes a single self-contained Quay.exe (left uncompressed: a compressed one is unpacked into
+  memory at every start, which cost about 70 MB of RAM; the setup's own compression keeps the download small),
   and IExpress (built into Windows) wraps it with install.ps1 and uninstall.ps1 into a self-extracting setup.
   The setup is unsigned, so SmartScreen warns on other PCs until it is code-signed.
 #>
@@ -20,7 +21,7 @@ New-Item -ItemType Directory -Force $stage | Out-Null
 
 Write-Host "Publishing Quay ($Arch, Release, single file)..." -ForegroundColor Cyan
 dotnet publish (Join-Path $root 'src\Quay\Quay.csproj') -c Release -r "win-$Arch" --self-contained true `
-    -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true `
+    -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
     -p:DebugType=none -o (Join-Path $out 'publish') -nologo -v q
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed' }
 
