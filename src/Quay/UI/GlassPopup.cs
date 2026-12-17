@@ -49,7 +49,8 @@ internal sealed class GlassPopup : Window
         {
             CornerRadius = new CornerRadius(Radius - 1),
             BorderThickness = new Thickness(1),
-            BorderBrush = theme.BarHighlight,
+            BorderBrush = theme.Rim,
+            Background = theme.Gloss,
             Child = content,
         };
         _card.CornerRadius = new CornerRadius(Radius);

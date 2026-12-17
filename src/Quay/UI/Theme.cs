@@ -4,8 +4,12 @@ using Microsoft.Win32;
 
 namespace Quay.UI;
 
-/// <summary>A named look for the glass: a light or dark base (or the Windows setting) and an optional tint.</summary>
-internal sealed record ThemePreset(string Key, string Name, ThemeBase Base, Color? TintFrom = null, Color? TintTo = null, double OpacityScale = 1);
+/// <summary>
+/// A named look for the glass: a light or dark base (or the Windows setting), an optional tint, and an optional accent
+/// for switches, today's date and other highlights (otherwise the Windows accent colour). Group sorts the picker.
+/// </summary>
+internal sealed record ThemePreset(string Key, string Name, ThemeBase Base, Color? TintFrom = null, Color? TintTo = null,
+    double OpacityScale = 1, Color? Accent = null, string Group = "Glass");
 
 internal enum ThemeBase { System, Light, Dark }
 
@@ -21,33 +25,51 @@ internal sealed record Theme
         new("crystal", "Crystal", ThemeBase.System, OpacityScale: 0.4),
         new("frost", "Frost", ThemeBase.Light),
         new("graphite", "Graphite", ThemeBase.Dark),
-        new("ocean", "Ocean", ThemeBase.Dark, Color.FromRgb(0x1E, 0x7F, 0xE0), Color.FromRgb(0x0B, 0x3D, 0x8C)),
-        new("aurora", "Aurora", ThemeBase.Dark, Color.FromRgb(0x14, 0xB8, 0xA6), Color.FromRgb(0x6D, 0x28, 0xD9)),
-        new("forest", "Forest", ThemeBase.Dark, Color.FromRgb(0x2F, 0xA3, 0x5A), Color.FromRgb(0x0E, 0x4D, 0x2A)),
-        new("sunset", "Sunset", ThemeBase.Light, Color.FromRgb(0xFF, 0xB0, 0x67), Color.FromRgb(0xF0, 0x60, 0x9E)),
-        new("rose", "Rose", ThemeBase.Light, Color.FromRgb(0xFF, 0xC2, 0xDD), Color.FromRgb(0xF0, 0x8B, 0xBE)),
-        new("lavender", "Lavender", ThemeBase.Light, Color.FromRgb(0xD9, 0xCF, 0xFF), Color.FromRgb(0xA7, 0x8B, 0xFA)),
+
+        new("ocean", "Ocean", ThemeBase.Dark, C(0x1E7FE0), C(0x0B3D8C), Accent: C(0x60A5FA), Group: "Color"),
+        new("aurora", "Aurora", ThemeBase.Dark, C(0x14B8A6), C(0x6D28D9), Accent: C(0x2DD4BF), Group: "Color"),
+        new("forest", "Forest", ThemeBase.Dark, C(0x2FA35A), C(0x0E4D2A), Accent: C(0x4ADE80), Group: "Color"),
+        new("sunset", "Sunset", ThemeBase.Light, C(0xFFB067), C(0xF0609E), Accent: C(0xEA580C), Group: "Color"),
+        new("rose", "Rose", ThemeBase.Light, C(0xFFC2DD), C(0xF08BBE), Accent: C(0xDB2777), Group: "Color"),
+        new("lavender", "Lavender", ThemeBase.Light, C(0xD9CFFF), C(0xA78BFA), Accent: C(0x7C3AED), Group: "Color"),
+
+        new("midnight", "Midnight", ThemeBase.Dark, C(0x1C2B52), C(0x04060E), Accent: C(0x38BDF8), Group: "Bold"),
+        new("neon", "Neon", ThemeBase.Dark, C(0xE11D74), C(0x3B0E8C), Accent: C(0x22D3EE), Group: "Bold"),
+        new("ember", "Ember", ThemeBase.Dark, C(0xEA580C), C(0x5C0E0E), Accent: C(0xFBBF24), Group: "Bold"),
+        new("obsidian", "Obsidian", ThemeBase.Dark, C(0x2A2A30), C(0x000000), Accent: C(0xA3E635), Group: "Bold"),
+        new("arctic", "Arctic", ThemeBase.Light, C(0xE6F4FF), C(0x9CC8F5), Accent: C(0x0284C7), Group: "Bold"),
+        new("mint", "Mint", ThemeBase.Light, C(0xD8FBEA), C(0x6EE7CF), Accent: C(0x0D9488), Group: "Bold"),
+        new("champagne", "Champagne", ThemeBase.Light, C(0xFFF3DC), C(0xE8C27A), Accent: C(0xB45309), Group: "Bold"),
+        new("bubblegum", "Bubblegum", ThemeBase.Light, C(0xFCD3EA), C(0xC4B5FD), Accent: C(0xDB2777), Group: "Bold"),
     };
+
+    private static Color C(uint rgb) => Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
 
     private static string _preset = "auto";
     private static double _opacity = 0.45;
+    private static double _gloss = 0.6;
 
     /// <summary>Set by the dock from settings; every later <see cref="Current"/> uses it.</summary>
-    public static void Configure(string preset, double opacity)
+    public static void Configure(string preset, double opacity, double gloss = 0.6)
     {
         _preset = preset;
         _opacity = Math.Clamp(opacity, 0, 1);
+        _gloss = Math.Clamp(gloss, 0, 1);
     }
 
     public static ThemePreset PresetFor(string key) => Presets.FirstOrDefault(p => p.Key == key) ?? Presets[0];
 
-    public static Theme Current() => Build(PresetFor(_preset), _opacity, SystemIsLight());
+    public static Theme Current() => Build(PresetFor(_preset), _opacity, SystemIsLight(), _gloss);
 
-    /// <summary>The theme for <paramref name="preset"/> at a glass opacity of 0 (clearest) to 1 (most tinted).</summary>
-    public static Theme Build(ThemePreset preset, double opacity, bool systemIsLight)
+    /// <summary>
+    /// The theme for <paramref name="preset"/> at a glass opacity of 0 (clearest) to 1 (most tinted), with a gloss
+    /// of 0 (matte) to 1 (a deep, wet shine on cards, panels and the dock).
+    /// </summary>
+    public static Theme Build(ThemePreset preset, double opacity, bool systemIsLight, double gloss = 0.6)
     {
         bool light = preset.Base switch { ThemeBase.Light => true, ThemeBase.Dark => false, _ => systemIsLight };
-        var b = light ? Light : Dark;
+        var b = (light ? Light : Dark) with { Gloss = GlossBrush(light, gloss), BarGloss = BarGlossBrush(gloss), Rim = RimBrush(light, gloss) };
+        if (preset.Accent is { } accent) b = b with { Accent = Frozen(new SolidColorBrush(accent)) };
         double o = Math.Clamp(opacity, 0, 1) * preset.OpacityScale;
         byte A(double v) => (byte)Math.Clamp(Math.Round(v * 255), 0, 255);
 
@@ -97,7 +119,54 @@ internal sealed record Theme
     public required Brush TileText { get; init; }
     public required Brush TileMuted { get; init; }
     public Brush TileRed { get; } = Solid(0xFF, 0xF2, 0x4A, 0x4A);
-    public Brush Accent { get; } = AccentBrush();
+    public Brush Accent { get; init; } = AccentBrush();
+    /// <summary>Over cards and panels: a soft specular sweep at the top and a little shade at the bottom.</summary>
+    public Brush Gloss { get; init; } = Brushes.Transparent;
+    /// <summary>The same shine for the thin dock bar.</summary>
+    public Brush BarGloss { get; init; } = Brushes.Transparent;
+    /// <summary>Rim light around cards and panels: bright along the top edge, fading down the sides.</summary>
+    public Brush Rim { get; init; } = Brushes.Transparent;
+
+    private static Brush GlossBrush(bool light, double gloss)
+    {
+        double g = Math.Clamp(gloss, 0, 1);
+        byte A(double v) => (byte)Math.Clamp(Math.Round(v * g * 255), 0, 255);
+        var brush = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0.25, 1) };
+        brush.GradientStops.Add(new GradientStop(Color.FromArgb(A(light ? 0.55 : 0.30), 255, 255, 255), 0));
+        brush.GradientStops.Add(new GradientStop(Color.FromArgb(A(light ? 0.22 : 0.10), 255, 255, 255), 0.30));
+        brush.GradientStops.Add(new GradientStop(Color.FromArgb(0, 255, 255, 255), 0.52));
+        brush.GradientStops.Add(new GradientStop(Color.FromArgb(A(light ? 0.06 : 0.22), 0, 0, 0), 1));
+        return Frozen(brush);
+    }
+
+    private static Brush BarGlossBrush(double gloss)
+    {
+        double g = Math.Clamp(gloss, 0, 1);
+        byte A(double v) => (byte)Math.Clamp(Math.Round(v * g * 255), 0, 255);
+        var brush = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
+        brush.GradientStops.Add(new GradientStop(Color.FromArgb(A(0.42), 255, 255, 255), 0));
+        brush.GradientStops.Add(new GradientStop(Color.FromArgb(A(0.12), 255, 255, 255), 0.45));
+        brush.GradientStops.Add(new GradientStop(Color.FromArgb(0, 255, 255, 255), 0.5));
+        brush.GradientStops.Add(new GradientStop(Color.FromArgb(A(0.12), 0, 0, 0), 1));
+        return Frozen(brush);
+    }
+
+    private static Brush RimBrush(bool light, double gloss)
+    {
+        double g = 0.45 + 0.55 * Math.Clamp(gloss, 0, 1);
+        byte A(double v) => (byte)Math.Clamp(Math.Round(v * g * 255), 0, 255);
+        var brush = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
+        brush.GradientStops.Add(new GradientStop(Color.FromArgb(A(light ? 0.95 : 0.55), 255, 255, 255), 0));
+        brush.GradientStops.Add(new GradientStop(Color.FromArgb(A(light ? 0.35 : 0.14), 255, 255, 255), 0.35));
+        brush.GradientStops.Add(new GradientStop(Color.FromArgb(A(light ? 0.18 : 0.06), 255, 255, 255), 1));
+        return Frozen(brush);
+    }
+
+    private static Brush Frozen(Brush brush)
+    {
+        brush.Freeze();
+        return brush;
+    }
 
     /// <summary>The user's Windows accent colour (read-only), used for switches that are on.</summary>
     private static Brush AccentBrush()

@@ -992,11 +992,12 @@ internal sealed class DockWindow : Window, IDockHost
 
     private void ApplyTheme()
     {
-        Theme.Configure(_settings.Theme, _settings.GlassOpacity);
+        Theme.Configure(_settings.Theme, _settings.GlassOpacity, _settings.Gloss);
         _theme = Theme.Current();
         _bar.Background = _theme.BarFill;
         _bar.BorderBrush = _theme.BarStroke;
         _sheen.BorderBrush = _theme.BarHighlight;
+        _sheen.Background = _theme.BarGloss;
         _shadow.Background = new SolidColorBrush(Color.FromArgb((byte)(_theme.ShadowOpacity * 255), _theme.ShadowColor.R, _theme.ShadowColor.G, _theme.ShadowColor.B));
         _label.Background = _theme.LabelFill;
         _label.BorderBrush = _theme.LabelStroke;

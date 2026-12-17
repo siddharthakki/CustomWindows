@@ -122,7 +122,8 @@ internal sealed class DesktopWidgetWindow : Window
     {
         _card.Background = _theme.MenuFill;
         _card.BorderBrush = _theme.BarStroke;
-        _sheen.BorderBrush = _theme.BarHighlight;
+        _sheen.BorderBrush = _theme.Rim;
+        _sheen.Background = _theme.Gloss;
     }
 
     /// <summary>Ask the widget for its panel; it arrives through <see cref="DockWidget.PanelHost"/>.</summary>

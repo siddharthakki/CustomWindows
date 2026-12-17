@@ -352,3 +352,36 @@ public class DesktopCardTests
         Assert.Equal(816, DesktopWidgetWindow.Pick(823, new[] { 0, 2000 }, 14, 16, 20));
     }
 }
+
+public class ThemePresetTests
+{
+    [Fact]
+    public void Every_theme_has_a_unique_key_and_builds_at_any_gloss()
+    {
+        Assert.Equal(Theme.Presets.Length, Theme.Presets.Select(p => p.Key).Distinct().Count());
+        foreach (var p in Theme.Presets)
+            foreach (var gloss in new[] { 0.0, 0.6, 1.0 })
+            {
+                var t = Theme.Build(p, 0.5, true, gloss);
+                Assert.NotNull(t.Gloss);
+                Assert.NotNull(t.Rim);
+            }
+    }
+
+    [Fact]
+    public void A_theme_with_its_own_accent_uses_it()
+    {
+        var neon = Theme.Build(Theme.PresetFor("neon"), 0.5, false);
+        Assert.Equal(System.Windows.Media.Color.FromRgb(0x22, 0xD3, 0xEE), ((System.Windows.Media.SolidColorBrush)neon.Accent).Color);
+    }
+
+    [Fact]
+    public void Old_settings_get_the_default_gloss_and_bad_values_are_clamped()
+    {
+        var s = new DockSettings { Gloss = double.NaN };
+        s.Clamp();
+        Assert.Equal(0.6, s.Gloss);
+        s.Gloss = 7; s.Clamp();
+        Assert.Equal(1, s.Gloss);
+    }
+}

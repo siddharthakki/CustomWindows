@@ -19,9 +19,15 @@ Get **QuaySetup.exe** from the [latest release](https://github.com/siddharthakki
 - **Widgets in the dock:** weather, clock and calendar, world time, 7-day strip, day and month progress, stopwatch, to-do list, CPU and memory, network and battery, input language, running and background apps, themes, recycle bin, app launcher, now playing.
 - **Widgets on the desktop:** any widget can float on the desktop as a glass card. Drag it anywhere (it snaps to a grid and lines up with other cards; hold Alt to place it freely), and right-click it to pick Small, Medium or Large. Cards stay under your windows like part of the wallpaper and stay visible when you show the desktop (Win+D).
 - **Notch:** a small bar at the top of the screen with media, clipboard and quick info.
-- **Themes:** glass styles and tints.
+- **Themes:** 18 glass styles in three groups (Glass, Color and Bold); Color and Bold styles bring their own accent colour. Sliders set glass opacity and gloss (matte to a deep, wet shine). Point at a style to preview it live on your dock and desktop; click to keep it.
 
-![Dock settings menu](docs/screenshots/settings.png)
+## Themes
+
+| Neon | Midnight | Champagne |
+|---|---|---|
+| ![Neon theme](docs/screenshots/theme-neon.png) | ![Midnight theme](docs/screenshots/theme-midnight.png) | ![Champagne theme](docs/screenshots/theme-champagne.png) |
+
+<img src="docs/screenshots/themes.png" alt="Appearance panel with theme groups and gloss slider" width="480"> <img src="docs/screenshots/settings.png" alt="Dock settings menu" width="380">
 
 Weather data comes from MET Norway and place search from OpenStreetMap. Quay sends nothing else anywhere.
 

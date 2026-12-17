@@ -56,6 +56,8 @@ public sealed class DockSettings
     public string Theme { get; set; } = "auto";
     /// <summary>How tinted the glass is: 0 clearest, 1 most frosted.</summary>
     public double GlassOpacity { get; set; } = 0.45;
+    /// <summary>0 = matte glass, 1 = a deep wet shine on cards, panels and the dock.</summary>
+    public double Gloss { get; set; } = 0.6;
     public WeatherPlace? WeatherPlace { get; set; }
     /// <summary>"auto" follows the region (°F in the US), or "c" / "f".</summary>
     public string TemperatureUnit { get; set; } = "auto";
@@ -81,6 +83,7 @@ public sealed class DockSettings
         Todos.RemoveAll(t => t is null || string.IsNullOrWhiteSpace(t.Text));
         Theme = string.IsNullOrWhiteSpace(Theme) ? "auto" : Theme;
         GlassOpacity = Math.Clamp(double.IsFinite(GlassOpacity) ? GlassOpacity : 0.45, 0, 1);
+        Gloss = Math.Clamp(double.IsFinite(Gloss) ? Gloss : 0.6, 0, 1);
         TemperatureUnit = TemperatureUnit is "c" or "f" ? TemperatureUnit : "auto";
         if (WeatherPlace is { } wp && (!double.IsFinite(wp.Latitude) || !double.IsFinite(wp.Longitude) || Math.Abs(wp.Latitude) > 90 || Math.Abs(wp.Longitude) > 180))
             WeatherPlace = null;
