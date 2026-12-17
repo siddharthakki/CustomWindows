@@ -18,6 +18,9 @@ Get **QuaySetup.exe** from the [latest release](https://github.com/siddharthakki
 - **Dock:** pinned and running apps, magnification, glass that blurs what's behind it, an optional replacement for the Windows taskbar, auto-hide.
 - **Widgets in the dock:** weather, clock and calendar, world time, 7-day strip, day and month progress, stopwatch, to-do list, CPU and memory, network and battery, input language, running and background apps, themes, recycle bin, app launcher, now playing.
 - **Widgets on the desktop:** any widget can float on the desktop as a glass card. Drag it anywhere (it snaps to a grid and lines up with other cards; hold Alt to place it freely), and right-click it to pick Small, Medium or Large. Cards stay under your windows like part of the wallpaper and stay visible when you show the desktop (Win+D).
+- **Made for the desktop:** analog clock (four faces), photo frame (a slideshow from any folder), sticky note, focus timer (25/5, 50/10 or 90/15 with a chime) and countdown to the days you care about. Add them from the dock's right-click menu → **Widgets on the desktop…**.
+
+![Analog clock, photo frame, sticky note, countdown and focus timer on the desktop](docs/screenshots/desktop-widgets.png)
 - **Notch:** a small bar at the top of the screen with media, clipboard and quick info.
 - **Themes:** 18 glass styles in three groups (Glass, Color and Bold); Color and Bold styles bring their own accent colour. Sliders set glass opacity and gloss (matte to a deep, wet shine). Point at a style to preview it live on your dock and desktop; click to keep it.
 

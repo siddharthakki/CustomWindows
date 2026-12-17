@@ -25,6 +25,13 @@ public sealed class TodoItem
     public bool Done { get; set; }
 }
 
+/// <summary>A Countdown widget event: a name and the day it happens.</summary>
+public sealed class CountdownItem
+{
+    public string Name { get; set; } = "";
+    public DateTime Date { get; set; }
+}
+
 /// <summary>A widget placed on the desktop: which one, and its top-left corner in screen pixels.</summary>
 public sealed class DesktopWidgetSpot
 {
@@ -67,6 +74,21 @@ public sealed class DockSettings
     public List<TodoItem> Todos { get; set; } = new();
     /// <summary>Widgets the user switched off, by key. Stored as an opt-out list so new widgets appear by default.</summary>
     public List<string> HiddenWidgets { get; set; } = new();
+    /// <summary>Desktop-first widgets (new ones that start off the dock) that the user switched on in the dock.</summary>
+    public List<string> ShownWidgets { get; set; } = new();
+    /// <summary>Analog clock face: minimal, classic, numerals or glow.</summary>
+    public string AnalogStyle { get; set; } = "classic";
+    /// <summary>Countdown widget events.</summary>
+    public List<CountdownItem> Countdowns { get; set; } = new();
+    /// <summary>Focus timer lengths in minutes.</summary>
+    public int FocusMinutes { get; set; } = 25;
+    public int BreakMinutes { get; set; } = 5;
+    /// <summary>Sticky note text and colour (yellow, pink, blue, green, purple or glass). Kept on this PC only.</summary>
+    public string NoteText { get; set; } = "";
+    public string NoteColor { get; set; } = "yellow";
+    /// <summary>Photo frame folder (null: the Pictures folder) and seconds per photo.</summary>
+    public string? PhotoFolder { get; set; }
+    public int PhotoSeconds { get; set; } = 30;
     /// <summary>Widgets floating on the desktop, one card per widget.</summary>
     public List<DesktopWidgetSpot> DesktopWidgets { get; set; } = new();
 
@@ -79,6 +101,17 @@ public sealed class DockSettings
         foreach (var d in DesktopWidgets)
             if (!Enum.IsDefined(d.Size)) d.Size = CardSize.Large;
         WorldClocks ??= new();
+        ShownWidgets ??= new();
+        Countdowns ??= new();
+        Countdowns.RemoveAll(c => c is null || string.IsNullOrWhiteSpace(c.Name));
+        AnalogStyle = AnalogStyle is "minimal" or "classic" or "numerals" or "glow" ? AnalogStyle : "classic";
+        FocusMinutes = Math.Clamp(FocusMinutes, 1, 180);
+        BreakMinutes = Math.Clamp(BreakMinutes, 1, 60);
+        NoteText ??= "";
+        if (NoteText.Length > 20000) NoteText = NoteText[..20000];
+        NoteColor = NoteColor is "yellow" or "pink" or "blue" or "green" or "purple" or "glass" ? NoteColor : "yellow";
+        if (string.IsNullOrWhiteSpace(PhotoFolder)) PhotoFolder = null;
+        PhotoSeconds = Math.Clamp(PhotoSeconds, 5, 3600);
         Todos ??= new();
         Todos.RemoveAll(t => t is null || string.IsNullOrWhiteSpace(t.Text));
         Theme = string.IsNullOrWhiteSpace(Theme) ? "auto" : Theme;

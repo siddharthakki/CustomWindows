@@ -385,3 +385,73 @@ public class ThemePresetTests
         Assert.Equal(1, s.Gloss);
     }
 }
+
+public class DesktopFirstWidgetTests
+{
+    [Fact]
+    public void A_countdown_date_without_a_year_means_its_next_occurrence()
+    {
+        var today = new DateTime(2026, 12, 17);
+        Assert.Equal(new DateTime(2026, 12, 24), CountdownWidget.ParseDate("2026-12-24", today));
+        Assert.Equal(new DateTime(2027, 3, 1), CountdownWidget.ParseDate("2027-03-01", today));
+        var past = CountdownWidget.ParseDate("March 3", today);
+        Assert.NotNull(past);
+        Assert.Equal(2027, past!.Value.Year);
+        Assert.Null(CountdownWidget.ParseDate("not a date", today));
+        Assert.Null(CountdownWidget.ParseDate("  ", today));
+    }
+
+    [Fact]
+    public void Countdown_says_today_tomorrow_or_days()
+    {
+        Assert.Equal("today", CountdownWidget.DaysText(0));
+        Assert.Equal("tomorrow", CountdownWidget.DaysText(1));
+        Assert.Equal("in 12 days", CountdownWidget.DaysText(12));
+    }
+
+    [Fact]
+    public void Focus_timer_formats_minutes_and_seconds()
+    {
+        Assert.Equal("25:00", FocusTimerWidget.Format(TimeSpan.FromMinutes(25)));
+        Assert.Equal("90:05", FocusTimerWidget.Format(TimeSpan.FromSeconds(90 * 60 + 5)));
+        Assert.Equal("00:09", FocusTimerWidget.Format(TimeSpan.FromSeconds(9.7)));
+    }
+
+    [Fact]
+    public void New_widget_settings_are_clamped()
+    {
+        var s = new DockSettings
+        {
+            AnalogStyle = "weird", FocusMinutes = 0, BreakMinutes = 999, NoteColor = "orange", NoteText = null!,
+            PhotoFolder = "  ", PhotoSeconds = 1, ShownWidgets = null!, Countdowns = new() { null!, new CountdownItem { Name = " " } },
+        };
+        s.Clamp();
+        Assert.Equal("classic", s.AnalogStyle);
+        Assert.Equal(1, s.FocusMinutes);
+        Assert.Equal(60, s.BreakMinutes);
+        Assert.Equal("yellow", s.NoteColor);
+        Assert.Equal("", s.NoteText);
+        Assert.Null(s.PhotoFolder);
+        Assert.Equal(5, s.PhotoSeconds);
+        Assert.Empty(s.ShownWidgets);
+        Assert.Empty(s.Countdowns);
+    }
+
+    [Fact]
+    public void Photo_frame_finds_only_pictures_and_survives_a_missing_folder()
+    {
+        var dir = Directory.CreateTempSubdirectory("quay-photos").FullName;
+        try
+        {
+            File.WriteAllBytes(Path.Combine(dir, "a.JPG"), new byte[1]);
+            Directory.CreateDirectory(Path.Combine(dir, "sub"));
+            File.WriteAllBytes(Path.Combine(dir, "sub", "b.png"), new byte[1]);
+            File.WriteAllText(Path.Combine(dir, "notes.txt"), "x");
+            var found = PhotoFrameWidget.FindPhotos(dir).Select(Path.GetFileName).OrderBy(n => n).ToList();
+            Assert.Equal(new[] { "a.JPG", "b.png" }, found);
+            Assert.Empty(PhotoFrameWidget.FindPhotos(Path.Combine(dir, "missing")));
+            Assert.Null(PhotoFrameWidget.Load(Path.Combine(dir, "a.JPG"), 100)); // not a real image: no crash
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+}

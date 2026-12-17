@@ -59,6 +59,9 @@ internal abstract class DockWidget : IDisposable
 
     // ---------------------------------------------------------------- desktop
 
+    /// <summary>True for widgets made mainly for the desktop: they start off the dock until switched on there.</summary>
+    public virtual bool DesktopFirst => false;
+
     /// <summary>True when the widget's panel can live on the desktop as a floating card.</summary>
     public virtual bool CanSitOnDesktop => true;
 

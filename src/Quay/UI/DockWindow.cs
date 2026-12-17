@@ -144,6 +144,7 @@ internal sealed class DockWindow : Window, IDockHost
     {
         "launcher", "now-playing", "weather", "clock", "worldtime", "week", "progress", "stopwatch", "todo",
         "system", "status", "language", "running", "themes", "trash",
+        "analog", "countdown", "focus", "note", "photos", // desktop-first
     };
 
     private DockWidget? CreateWidget(string key) => key switch
@@ -163,6 +164,11 @@ internal sealed class DockWindow : Window, IDockHost
         "running" => new RunningWidget(RunningApps),
         "themes" => new ThemesWidget(this),
         "trash" => new TrashWidget(),
+        "analog" => new AnalogClockWidget(this),
+        "countdown" => new CountdownWidget(this),
+        "focus" => new FocusTimerWidget(this),
+        "note" => new StickyNoteWidget(this),
+        "photos" => new PhotoFrameWidget(this),
         _ => null,
     };
 
@@ -359,7 +365,7 @@ internal sealed class DockWindow : Window, IDockHost
     private void RebuildItems()
     {
         var items = DockModel.Build(_settings.Pins, _tracker.Windows, _runningOrder, NameFor);
-        var shown = _widgets.Where(w => w.IsAvailable && !_settings.HiddenWidgets.Contains(w.Key)).ToList();
+        var shown = _widgets.Where(w => w.IsAvailable && InDock(w)).ToList();
         var leading = shown.Where(w => w is LauncherWidget).ToList(); // the launcher opens the dock, like Start
         var desired = new List<SlotSpec>(leading.Select(w => new SlotSpec(null, w)));
         if (desired.Count > 0) desired.Add(new SlotSpec(null, null));
@@ -906,7 +912,7 @@ internal sealed class DockWindow : Window, IDockHost
             entries.Add(MenuEntry.Separator);
             entries.Add(MenuEntry.Header("Widgets"));
             foreach (var w in _widgets)
-                entries.Add(MenuEntry.Switch(w.DisplayName, !_settings.HiddenWidgets.Contains(w.Key), v => SetWidgetVisible(w, v)));
+                entries.Add(MenuEntry.Switch(w.DisplayName, InDock(w), v => SetWidgetVisible(w, v)));
             entries.Add(MenuEntry.Action("Widgets on the desktop…", () => Dispatcher.BeginInvoke(() => OpenDesktopMenu(anchorPx))));
             entries.Add(MenuEntry.Separator);
             // What the Windows taskbar's own right-click menu offered, since Quay can replace it.
@@ -976,10 +982,15 @@ internal sealed class DockWindow : Window, IDockHost
         RebuildItems();
     }
 
+    /// <summary>Older widgets are in the dock unless switched off; desktop-first ones only once switched on.</summary>
+    private bool InDock(DockWidget w) => w.DesktopFirst ? _settings.ShownWidgets.Contains(w.Key) : !_settings.HiddenWidgets.Contains(w.Key);
+
     private void SetWidgetVisible(DockWidget widget, bool visible)
     {
         _settings.HiddenWidgets.Remove(widget.Key);
-        if (!visible) _settings.HiddenWidgets.Add(widget.Key);
+        _settings.ShownWidgets.Remove(widget.Key);
+        if (widget.DesktopFirst) { if (visible) _settings.ShownWidgets.Add(widget.Key); }
+        else if (!visible) _settings.HiddenWidgets.Add(widget.Key);
         Save();
         RebuildItems();
     }
