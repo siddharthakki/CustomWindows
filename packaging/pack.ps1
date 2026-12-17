@@ -14,7 +14,7 @@
   -CertPfx only signs a local test build (the cert's subject must equal -Publisher).
 #>
 param(
-    [string]$Version = '0.3.0.0',
+    [string]$Version = '0.3.1.0',
     [string[]]$Arch = @('x64', 'arm64'),
     [string]$IdentityName = 'Quay.Dock.Dev',
     [string]$Publisher = 'CN=QuayDev',
