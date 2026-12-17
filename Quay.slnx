@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Quay/Quay.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Quay.Tests/Quay.Tests.csproj" />
+  </Folder>
+</Solution>
